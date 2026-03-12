@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pi Coding Agent - Tools Architecture</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0d1117;
+    color: #e6edf3;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  h1 {
+    text-align: center;
+    padding: 32px 16px 8px;
+    font-size: 28px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #58a6ff, #bc8cff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle {
+    text-align: center;
+    color: #8b949e;
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    padding: 0 16px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #8b949e;
+  }
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+  }
+
+  /* Tool sets row */
+  .tool-sets {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    padding: 0 16px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+  }
+  .tool-set {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    padding: 16px 20px;
+    min-width: 220px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+  .tool-set:hover {
+    border-color: #58a6ff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(88, 166, 255, 0.15);
+  }
+  .tool-set.active {
+    border-color: #58a6ff;
+    background: #1a2332;
+  }
+  .tool-set h3 {
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+  .tool-set p {
+    font-size: 12px;
+    color: #8b949e;
+  }
+  .tool-set .tools-list {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tool-set .tool-chip {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+  }
+
+  /* Main diagram */
+  .diagram-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 16px 40px;
+  }
+
+  /* Architecture layers */
+  .layer {
+    position: relative;
+    margin-bottom: 16px;
+  }
+  .layer-label {
+    position: absolute;
+    left: -8px;
+    top: 50%;
+    transform: translateY(-50%) rotate(-90deg);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #484f58;
+    white-space: nowrap;
+  }
+
+  /* Arrow connector */
+  .connector {
+    text-align: center;
+    padding: 8px 0;
+    color: #484f58;
+    font-size: 20px;
+  }
+
+  /* Tool cards grid */
+  .tools-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .tool-card {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.35s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .tool-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: 12px 12px 0 0;
+    transition: opacity 0.3s;
+  }
+  .tool-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+  }
+  .tool-card.expanded {
+    border-color: #58a6ff;
+  }
+  .tool-card .tool-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .tool-card .tool-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .tool-card .tool-name {
+    font-size: 16px;
+    font-weight: 600;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+  }
+  .tool-card .tool-category {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: auto;
+  }
+  .tool-card .tool-desc {
+    font-size: 13px;
+    color: #8b949e;
+    line-height: 1.5;
+  }
+  .tool-card .tool-details {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease, margin-top 0.3s ease;
+  }
+  .tool-card.expanded .tool-details {
+    max-height: 600px;
+    margin-top: 14px;
+  }
+  .tool-card .detail-section {
+    margin-bottom: 12px;
+  }
+  .tool-card .detail-section h4 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #58a6ff;
+    margin-bottom: 6px;
+  }
+  .tool-card .detail-section code {
+    display: block;
+    background: #0d1117;
+    border: 1px solid #21262d;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 12px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    color: #e6edf3;
+    line-height: 1.6;
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .tool-card .detail-section ul {
+    list-style: none;
+    padding: 0;
+  }
+  .tool-card .detail-section li {
+    font-size: 12px;
+    color: #8b949e;
+    padding: 3px 0;
+    padding-left: 14px;
+    position: relative;
+  }
+  .tool-card .detail-section li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #30363d;
+  }
+  .tool-card .source-link {
+    font-size: 11px;
+    color: #484f58;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    margin-top: 8px;
+  }
+
+  /* Category colors */
+  .cat-read { --cat-color: #3fb950; }
+  .cat-write { --cat-color: #f0883e; }
+  .cat-search { --cat-color: #a371f7; }
+  .cat-exec { --cat-color: #f85149; }
+
+  .cat-read .tool-icon { background: rgba(63, 185, 80, 0.15); color: #3fb950; }
+  .cat-write .tool-icon { background: rgba(240, 136, 62, 0.15); color: #f0883e; }
+  .cat-search .tool-icon { background: rgba(163, 113, 247, 0.15); color: #a371f7; }
+  .cat-exec .tool-icon { background: rgba(248, 81, 73, 0.15); color: #f85149; }
+
+  .cat-read::before { background: #3fb950; }
+  .cat-write::before { background: #f0883e; }
+  .cat-search::before { background: #a371f7; }
+  .cat-exec::before { background: #f85149; }
+
+  .cat-read .tool-category { background: rgba(63, 185, 80, 0.15); color: #3fb950; }
+  .cat-write .tool-category { background: rgba(240, 136, 62, 0.15); color: #f0883e; }
+  .cat-search .tool-category { background: rgba(163, 113, 247, 0.15); color: #a371f7; }
+  .cat-exec .tool-category { background: rgba(248, 81, 73, 0.15); color: #f85149; }
+
+  .cat-read .tool-chip { background: rgba(63, 185, 80, 0.15); color: #3fb950; }
+  .cat-write .tool-chip { background: rgba(240, 136, 62, 0.15); color: #f0883e; }
+  .cat-search .tool-chip { background: rgba(163, 113, 247, 0.15); color: #a371f7; }
+  .cat-exec .tool-chip { background: rgba(248, 81, 73, 0.15); color: #f85149; }
+
+  /* Architecture section */
+  .arch-box {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    padding: 20px 24px;
+  }
+  .arch-box h3 {
+    font-size: 14px;
+    margin-bottom: 12px;
+    color: #58a6ff;
+  }
+  .arch-flow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .arch-node {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    white-space: nowrap;
+    transition: all 0.3s;
+  }
+  .arch-node:hover {
+    border-color: #58a6ff;
+    background: #1a2332;
+  }
+  .arch-arrow {
+    color: #484f58;
+    font-size: 16px;
+  }
+
+  /* Extension section */
+  .extension-box {
+    background: #161b22;
+    border: 1px dashed #30363d;
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-top: 16px;
+  }
+  .extension-box h3 {
+    font-size: 14px;
+    margin-bottom: 6px;
+    color: #bc8cff;
+  }
+  .extension-box p {
+    font-size: 13px;
+    color: #8b949e;
+    line-height: 1.5;
+  }
+  .extension-capabilities {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .ext-cap {
+    background: rgba(188, 140, 255, 0.1);
+    border: 1px solid rgba(188, 140, 255, 0.2);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 12px;
+    color: #d2a8ff;
+  }
+
+  /* Highlight connected tools */
+  .tool-card.dimmed {
+    opacity: 0.35;
+    transform: scale(0.98);
+  }
+  .tool-card.highlighted {
+    border-color: #58a6ff;
+    box-shadow: 0 0 20px rgba(88, 166, 255, 0.2);
+  }
+
+  .expand-hint {
+    font-size: 11px;
+    color: #484f58;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Pi Coding Agent Tools</h1>
+<p class="subtitle">Click any tool card to expand details. Click a tool set to highlight its tools.</p>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#3fb950"></div> Read</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f0883e"></div> Write</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#a371f7"></div> Search</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f85149"></div> Execute</div>
+</div>
+
+<!-- Tool Sets -->
+<div class="tool-sets">
+  <div class="tool-set" onclick="highlightSet('coding')" id="set-coding">
+    <h3>codingTools</h3>
+    <p>Default full-access mode</p>
+    <div class="tools-list">
+      <span class="tool-chip cat-read">read</span>
+      <span class="tool-chip cat-exec">bash</span>
+      <span class="tool-chip cat-write">edit</span>
+      <span class="tool-chip cat-write">write</span>
+    </div>
+  </div>
+  <div class="tool-set" onclick="highlightSet('readonly')" id="set-readonly">
+    <h3>readOnlyTools</h3>
+    <p>Exploration without modification</p>
+    <div class="tools-list">
+      <span class="tool-chip cat-read">read</span>
+      <span class="tool-chip cat-search">grep</span>
+      <span class="tool-chip cat-search">find</span>
+      <span class="tool-chip cat-search">ls</span>
+    </div>
+  </div>
+  <div class="tool-set" onclick="highlightSet('all')" id="set-all">
+    <h3>allTools</h3>
+    <p>Every built-in tool</p>
+    <div class="tools-list">
+      <span class="tool-chip cat-read">read</span>
+      <span class="tool-chip cat-exec">bash</span>
+      <span class="tool-chip cat-write">edit</span>
+      <span class="tool-chip cat-write">write</span>
+      <span class="tool-chip cat-search">grep</span>
+      <span class="tool-chip cat-search">find</span>
+      <span class="tool-chip cat-search">ls</span>
+    </div>
+  </div>
+</div>
+
+<div class="connector">&#x25BC;</div>
+<p class="expand-hint">Click a card to see parameters, operations interface, and source file</p>
+
+<div class="diagram-container">
+  <!-- Tool Cards -->
+  <div class="tools-grid">
+
+    <!-- READ -->
+    <div class="tool-card cat-read" data-tool="read" onclick="toggleCard(this)">
+      <div class="tool-header">
+        <div class="tool-icon">&#x1F4C4;</div>
+        <span class="tool-name">read</span>
+        <span class="tool-category">read</span>
+      </div>
+      <div class="tool-desc">Read text files and images with optional line range. Auto-resizes images. Adds line numbers to output.</div>
+      <div class="tool-details">
+        <div class="detail-section">
+          <h4>Parameters</h4>
+          <code>path:    string  — file path (relative or absolute)
+offset?: number  — start line (1-indexed)
+limit?:  number  — max lines to read</code>
+        </div>
+        <div class="detail-section">
+          <h4>Pluggable Operations</h4>
+          <ul>
+            <li><b>readFile</b>(path) &rarr; Buffer</li>
+            <li><b>access</b>(path) &rarr; void (throws if not readable)</li>
+            <li><b>detectImageMimeType</b>(path) &rarr; string | null</li>
+          </ul>
+        </div>
+        <div class="detail-section">
+          <h4>Features</h4>
+          <ul>
+            <li>Returns images as base64 ImageContent</li>
+            <li>Auto-resizes to 2000x2000 max</li>
+            <li>Truncates large files with head-truncation</li>
+            <li>Adds numbered lines (cat -n style)</li>
+          </ul>
+        </div>
+        <div class="source-link">src/core/tools/read.ts</div>
+      </div>
+    </div>
+
+    <!-- BASH -->
+    <div class="tool-card cat-exec" data-tool="bash" onclick="toggleCard(this)">
+      <div class="tool-header">
+        <div class="tool-icon">&#x1F4BB;</div>
+        <span class="tool-name">bash</span>
+        <span class="tool-category">exec</span>
+      </div>
+      <div class="tool-desc">Execute shell commands with streaming output, optional timeout, and process tree cleanup.</div>
+      <div class="tool-details">
+        <div class="detail-section">
+          <h4>Parameters</h4>
+          <code>command:  string  — bash command to execute
+timeout?: number  — timeout in seconds (optional)</code>
+        </div>
+        <div class="detail-section">
+          <h4>Pluggable Operations</h4>
+          <ul>
+            <li><b>exec</b>(command, cwd, { onData, signal, timeout, env }) &rarr; exit code</li>
+          </ul>
+        </div>
+        <div class="detail-section">
+          <h4>Features</h4>
+          <ul>
+            <li>Streams output via onUpdate callback</li>
+            <li>Tail-truncates large output</li>
+            <li>Saves full output to temp file</li>
+            <li>Process tree kill on abort/timeout</li>
+            <li>Spawn hooks for custom env setup</li>
+          </ul>
+        </div>
+        <div class="source-link">src/core/tools/bash.ts</div>
+      </div>
+    </div>
+
+    <!-- EDIT -->
+    <div class="tool-card cat-write" data-tool="edit" onclick="toggleCard(this)">
+      <div class="tool-header">
+        <div class="tool-icon">&#x270F;&#xFE0F;</div>
+        <span class="tool-name">edit</span>
+        <span class="tool-category">write</span>
+      </div>
+      <div class="tool-desc">Find-and-replace editing with fuzzy matching and unified diff output.</div>
+      <div class="tool-details">
+        <div class="detail-section">
+          <h4>Parameters</h4>
+          <code>path:    string  — file to edit
+oldText: string  — exact text to find
+newText: string  — replacement text</code>
+        </div>
+        <div class="detail-section">
+          <h4>Pluggable Operations</h4>
+          <ul>
+            <li><b>readFile</b>(path) &rarr; Buffer</li>
+            <li><b>writeFile</b>(path, content) &rarr; void</li>
+            <li><b>access</b>(path) &rarr; void (R+W check)</li>
+          </ul>
+        </div>
+        <div class="detail-section">
+          <h4>Features</h4>
+          <ul>
+            <li>Fuzzy text matching (whitespace-normalized)</li>
+            <li>Returns unified diff of changes</li>
+            <li>Preserves line endings (CRLF/LF)</li>
+            <li>Strips BOM before processing</li>
+            <li>Reports first changed line number</li>
+          </ul>
+        </div>
+        <div class="source-link">src/core/tools/edit.ts + edit-diff.ts</div>
+      </div>
+    </div>
+
+    <!-- WRITE -->
+    <div class="tool-card cat-write" data-tool="write" onclick="toggleCard(this)">
+      <div class="tool-header">
+        <div class="tool-icon">&#x1F4DD;</div>
+        <span class="tool-name">write</span>
+        <span class="tool-category">write</span>
+      </div>
+      <div class="tool-desc">Create or overwrite files. Auto-creates parent directories.</div>
+      <div class="tool-details">
+        <div class="detail-section">
+          <h4>Parameters</h4>
+          <code>path:    string  — file path to write
+content: string  — content to write</code>
+        </div>
+        <div class="detail-section">
+          <h4>Pluggable Operations</h4>
+          <ul>
+            <li><b>writeFile</b>(path, content) &rarr; void</li>
+            <li><b>mkdir</b>(dir) &rarr; void (recursive)</li>
+          </ul>
+        </div>
+        <div class="detail-section">
+          <h4>Features</h4>
+          <ul>
+            <li>Creates parent directories recursively</li>
+            <li>Resolves relative paths to cwd</li>
+            <li>Simplest tool &mdash; minimal overhead</li>
+          </ul>
+        </div>
+        <div class="source-link">src/core/tools/write.ts</div>
+      </div>
+    </div>
+
+    <!-- GREP -->
+    <div class="tool-card cat-search" data-tool="grep" onclick="toggleCard(this)">
+      <div class="tool-header">
+        <div class="tool-icon">&#x1F50D;</div>
+        <span class="tool-name">grep</span>
+        <span class="tool-category">search</span>
+      </div>
+      <div class="tool-desc">Search file contents with regex or literal patterns. Uses ripgrep under the hood.</div>
+      <div class="tool-details">
+        <div class="detail-section">
+          <h4>Parameters</h4>
+          <code>pattern:     string   — regex or literal
+path?:       string   — directory or file
+glob?:       string   — filter, e.g. '*.ts'
+ignoreCase?: boolean  — case insensitive
+literal?:    boolean  — treat as literal
+context?:    number   — lines around match
+limit?:      number   — max matches (def: 100)</code>
+        </div>
+        <div class="detail-section">
+          <h4>Pluggable Operations</h4>
+          <ul>
+            <li><b>isDirectory</b>(path) &rarr; boolean</li>
+            <li><b>readFile</b>(path) &rarr; string</li>
+          </ul>
+        </div>
+        <div class="detail-section">
+          <h4>Features</h4>
+          <ul>
+            <li>Uses ripgrep (rg) for fast searching</li>
+            <li>Auto-downloads rg if not present</li>
+            <li>Truncates long lines (500 chars)</li>
+            <li>Head-truncates large output</li>
+          </ul>
+        </div>
+        <div class="source-link">src/core/tools/grep.ts</div>
+      </div>
+    </div>
+
+    <!-- FIND -->
+    <div class="tool-card cat-search" data-tool="find" onclick="toggleCard(this)">
+      <div class="tool-header">
+        <div class="tool-icon">&#x1F4C2;</div>
+        <span class="tool-name">find</span>
+        <span class="tool-category">search</span>
+      </div>
+      <div class="tool-desc">Find files by glob pattern. Uses fd for speed, falls back to node glob.</div>
+      <div class="tool-details">
+        <div class="detail-section">
+          <h4>Parameters</h4>
+          <code>pattern: string  — glob, e.g. '**/*.ts'
+path?:   string  — directory to search
+limit?:  number  — max results (def: 1000)</code>
+        </div>
+        <div class="detail-section">
+          <h4>Pluggable Operations</h4>
+          <ul>
+            <li><b>exists</b>(path) &rarr; boolean</li>
+            <li><b>glob</b>(pattern, cwd, { ignore, limit }) &rarr; string[]</li>
+          </ul>
+        </div>
+        <div class="detail-section">
+          <h4>Features</h4>
+          <ul>
+            <li>Prefers fd, falls back to node glob</li>
+            <li>Auto-downloads fd if not present</li>
+            <li>Respects .gitignore</li>
+            <li>Head-truncates large result lists</li>
+          </ul>
+        </div>
+        <div class="source-link">src/core/tools/find.ts</div>
+      </div>
+    </div>
+
+    <!-- LS -->
+    <div class="tool-card cat-search" data-tool="ls" onclick="toggleCard(this)">
+      <div class="tool-header">
+        <div class="tool-icon">&#x1F4CB;</div>
+        <span class="tool-name">ls</span>
+        <span class="tool-category">search</span>
+      </div>
+      <div class="tool-desc">List directory contents with type indicators (file/dir) and entry counts.</div>
+      <div class="tool-details">
+        <div class="detail-section">
+          <h4>Parameters</h4>
+          <code>path?:  string  — directory (def: cwd)
+limit?: number  — max entries (def: 500)</code>
+        </div>
+        <div class="detail-section">
+          <h4>Pluggable Operations</h4>
+          <ul>
+            <li><b>exists</b>(path) &rarr; boolean</li>
+            <li><b>stat</b>(path) &rarr; { isDirectory() }</li>
+            <li><b>readdir</b>(path) &rarr; string[]</li>
+          </ul>
+        </div>
+        <div class="detail-section">
+          <h4>Features</h4>
+          <ul>
+            <li>Marks entries as [file] or [dir]</li>
+            <li>Limits output to prevent overflow</li>
+            <li>Purely filesystem-based (no external tools)</li>
+          </ul>
+        </div>
+        <div class="source-link">src/core/tools/ls.ts</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="connector" style="margin: 24px 0">&#x25BC;</div>
+
+  <!-- Architecture flow -->
+  <div class="arch-box">
+    <h3>Tool Architecture Pattern</h3>
+    <div class="arch-flow">
+      <div class="arch-node">TypeBox Schema<br><small style="color:#8b949e">parameter validation</small></div>
+      <span class="arch-arrow">&rarr;</span>
+      <div class="arch-node">createXTool(cwd, ops?)<br><small style="color:#8b949e">factory function</small></div>
+      <span class="arch-arrow">&rarr;</span>
+      <div class="arch-node">AgentTool<br><small style="color:#8b949e">{ name, execute() }</small></div>
+      <span class="arch-arrow">&rarr;</span>
+      <div class="arch-node">Agent Loop<br><small style="color:#8b949e">calls tool on LLM request</small></div>
+    </div>
+    <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #21262d;">
+      <div class="arch-flow">
+        <div class="arch-node" style="border-color: #f0883e">Operations Interface<br><small style="color:#8b949e">readFile, exec, glob...</small></div>
+        <span class="arch-arrow">&rarr;</span>
+        <div class="arch-node">Default: local fs<br><small style="color:#8b949e">node fs, spawn</small></div>
+        <span class="arch-arrow" style="color:#8b949e">or</span>
+        <div class="arch-node" style="border-color: #bc8cff">Custom: remote<br><small style="color:#8b949e">SSH, Docker, etc.</small></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Extension tools -->
+  <div class="extension-box">
+    <h3>Extension Tools</h3>
+    <p>Extensions can register additional LLM-callable tools at runtime via the extension API. These use the same AgentTool interface and TypeBox schemas as built-in tools.</p>
+    <div class="extension-capabilities">
+      <div class="ext-cap">Custom tool schemas</div>
+      <div class="ext-cap">Lifecycle event hooks</div>
+      <div class="ext-cap">Slash commands</div>
+      <div class="ext-cap">Keyboard shortcuts</div>
+      <div class="ext-cap">UI overlays &amp; dialogs</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const toolSets = {
+  coding: ['read', 'bash', 'edit', 'write'],
+  readonly: ['read', 'grep', 'find', 'ls'],
+  all: ['read', 'bash', 'edit', 'write', 'grep', 'find', 'ls'],
+};
+
+let activeSet = null;
+
+function highlightSet(setName) {
+  const cards = document.querySelectorAll('.tool-card');
+  const setButtons = document.querySelectorAll('.tool-set');
+
+  if (activeSet === setName) {
+    // Deselect
+    activeSet = null;
+    cards.forEach(c => { c.classList.remove('dimmed', 'highlighted'); });
+    setButtons.forEach(b => b.classList.remove('active'));
+    return;
+  }
+
+  activeSet = setName;
+  const tools = toolSets[setName];
+
+  setButtons.forEach(b => b.classList.remove('active'));
+  document.getElementById('set-' + setName).classList.add('active');
+
+  cards.forEach(card => {
+    const toolName = card.dataset.tool;
+    if (tools.includes(toolName)) {
+      card.classList.remove('dimmed');
+      card.classList.add('highlighted');
+    } else {
+      card.classList.add('dimmed');
+      card.classList.remove('highlighted');
+    }
+  });
+}
+
+function toggleCard(card) {
+  const wasExpanded = card.classList.contains('expanded');
+  // Close all
+  document.querySelectorAll('.tool-card.expanded').forEach(c => c.classList.remove('expanded'));
+  // Toggle clicked
+  if (!wasExpanded) {
+    card.classList.add('expanded');
+  }
+}
+</script>
+</body>
+</html>
